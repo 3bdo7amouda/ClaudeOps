@@ -1,13 +1,13 @@
 # ClaudeOps
 
-![skills](https://img.shields.io/badge/skills-56-0ea5e9?style=flat-square)
-![domains](https://img.shields.io/badge/domains-10-6366f1?style=flat-square)
+![skills](https://img.shields.io/badge/skills-55-0ea5e9?style=flat-square)
+![domains](https://img.shields.io/badge/domains-9-6366f1?style=flat-square)
 ![mcp](https://img.shields.io/badge/MCP_servers-4-10b981?style=flat-square)
 ![model](https://img.shields.io/badge/Claude-Sonnet_4.6-000?style=flat-square)
 
 > A Claude Code workspace for the solo DevOps engineer shipping the whole stack.
 
-56 skills across 10 domains. MCP servers that read your live environment. Hooks that enforce quality on every file write. Production artifacts you copy once and fill in. Keywords in your requests route to the right skill — automatically, no wrangling, no wasted tokens.
+55 skills across 9 domains, 12 of them for DevOps. MCP servers that read your live environment. Hooks that enforce quality on every file write. Production artifacts you copy once and fill in. Keywords in your requests route to the right skill — automatically, no wrangling, no wasted tokens.
 
 ---
 
@@ -15,7 +15,7 @@
 flowchart LR
     req(["your request"]) --> router["claude.md\nkeyword router"]
 
-    router -->|"keyword match"| skills["56 skills / 10 domains\non-demand load"]
+    router -->|"keyword match"| skills["55 skills / 9 domains\non-demand load"]
     router -->|"always-on"| hooks["Hooks\npre-bash · post-edit"]
 
     skills -->|"reads live data"| mcp["MCP Servers\nGitHub · Postgres · Fetch · Filesystem"]
@@ -75,6 +75,7 @@ ClaudeOps/
     ├── marketing/    3 skills
     ├── analytics/    2 skills
     ├── mobile/       1 skill
+    ├── project-context/           ← Shared product context (the 55th skill)
     └── _shared/conventions.md
 ```
 
@@ -145,10 +146,10 @@ Two hooks run on every action without being asked.
 
 | Hook | Trigger | What it does |
 |------|---------|-------------|
-| `pre-bash.sh` | Before every Bash call | Blocks `rm -rf /`, `DROP DATABASE`, `DELETE FROM` without WHERE, `terraform destroy -auto-approve`, and other catastrophic patterns. Exit 1 = command never runs. |
-| `post-edit.sh` | After every Write/Edit | Runs `terraform fmt` on `.tf` files, `py_compile` on `.py`, YAML/JSON parse checks. Feedback goes back to Claude immediately. |
+| `pre-bash.sh` | Before every Bash call | Blocks `rm -rf /`, `DROP DATABASE`, `DELETE FROM` without WHERE, `terraform destroy -auto-approve`, and other catastrophic patterns. Exit 2 = command never runs. |
+| `post-edit.sh` | After every Write/Edit | Runs `terraform fmt` on `.tf` files, `py_compile` on `.py`, YAML/JSON parse checks. Errors go straight back to Claude (exit 2). |
 
-`settings.json` also pre-approves 25+ common read-only commands (`git diff`, `kubectl get`, `helm lint`, `aws ec2 describe-*`) so you're not prompted for things that can't cause damage.
+`settings.json` also pre-approves 25+ common commands (`git diff`, `kubectl get`, `helm lint`, `aws ec2 describe-*`) so routine checks and builds run without a prompt.
 
 ---
 

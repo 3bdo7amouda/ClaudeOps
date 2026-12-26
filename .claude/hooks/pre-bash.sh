@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Runs before every Bash tool call. Blocks catastrophic commands (exit 1).
-# Non-zero exit = command is blocked. Stdout message is shown to the user.
+# Runs before every Bash tool call. Blocks catastrophic commands (exit 2).
+# Only exit 2 blocks the command. The stderr message is shown to Claude.
 
 set -uo pipefail
 
@@ -32,10 +32,12 @@ BLOCKED_PATTERNS=(
 
 for pattern in "${BLOCKED_PATTERNS[@]}"; do
   if echo "$CMD" | grep -qiE "$pattern"; then
-    echo "BLOCKED by pre-bash hook: matches dangerous pattern."
-    echo "Pattern: $pattern"
-    echo "If you intend this, run it manually in the terminal."
-    exit 1
+    {
+      echo "BLOCKED by pre-bash hook: matches dangerous pattern."
+      echo "Pattern: $pattern"
+      echo "If you intend this, run it manually in the terminal."
+    } >&2
+    exit 2
   fi
 done
 

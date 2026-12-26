@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs after Write/Edit tool calls. Validates the changed file by type.
-# Outputs feedback to Claude (stdout). Never blocks (PostToolUse).
+# The edit has already happened, so nothing is blocked here. On a problem it
+# exits 2, because that is how a PostToolUse hook shows its stderr to Claude.
 
 set -uo pipefail
 
@@ -15,38 +16,37 @@ print(inp.get('file_path', ''))
 
 [[ -z "$FILE" || ! -f "$FILE" ]] && exit 0
 
+report() {
+  echo "[hook] $1 in $FILE:" >&2
+  echo "$2" >&2
+  exit 2
+}
+
 case "$FILE" in
   *.tf)
     if command -v terraform &>/dev/null; then
-      terraform fmt "$FILE" &>/dev/null && echo "[hook] terraform fmt applied: $FILE"
-      cd "$(dirname "$FILE")" && terraform validate -no-color 2>&1 | grep -E "^(Error|Warning|Success)" || true
+      OUT=$(terraform fmt "$FILE" 2>&1 >/dev/null) || report "Terraform syntax error" "$OUT"
+      # validate needs an initialized directory
+      DIR=$(dirname "$FILE")
+      if [[ -d "$DIR/.terraform" ]]; then
+        OUT=$(cd "$DIR" && terraform validate -no-color 2>&1) || report "Terraform validation error" "$OUT"
+      fi
     fi
     ;;
   *.py)
     if command -v python3 &>/dev/null; then
-      OUT=$(python3 -m py_compile "$FILE" 2>&1)
-      if [[ -n "$OUT" ]]; then
-        echo "[hook] Python syntax error in $FILE:"
-        echo "$OUT"
-      fi
+      OUT=$(python3 -m py_compile "$FILE" 2>&1) || report "Python syntax error" "$OUT"
     fi
     ;;
   *.yaml|*.yml)
-    if command -v python3 &>/dev/null; then
-      OUT=$(python3 -c "import yaml, sys; yaml.safe_load(open(sys.argv[1]))" "$FILE" 2>&1)
-      if [[ -n "$OUT" ]]; then
-        echo "[hook] YAML parse error in $FILE:"
-        echo "$OUT"
-      fi
+    # Skipped when PyYAML is not installed
+    if python3 -c "import yaml" &>/dev/null; then
+      OUT=$(python3 -c "import yaml, sys; list(yaml.safe_load_all(open(sys.argv[1])))" "$FILE" 2>&1) || report "YAML parse error" "$OUT"
     fi
     ;;
   *.json)
     if command -v python3 &>/dev/null; then
-      OUT=$(python3 -m json.tool "$FILE" > /dev/null 2>&1 || python3 -m json.tool "$FILE" 2>&1)
-      if [[ -n "$OUT" ]]; then
-        echo "[hook] JSON parse error in $FILE:"
-        echo "$OUT"
-      fi
+      OUT=$(python3 -m json.tool "$FILE" 2>&1 >/dev/null) || report "JSON parse error" "$OUT"
     fi
     ;;
 esac
