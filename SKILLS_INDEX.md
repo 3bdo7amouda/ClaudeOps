@@ -109,7 +109,7 @@ Master index of all workspace skills. Claude loads the matching skill when trigg
 
 ---
 
-**Total: 56 skills across 9 domains**
+**Total: 55 skills (54 across 9 domains, plus the shared project context)**
 
 ## Artifacts Index
 
